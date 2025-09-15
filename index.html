@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pul boshqarish — </title>
+  <style>
+    /* Reset va asosiy */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#00d1b2; --muted:#9aa6b2; --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071021 0%, #071827 60%);color:#e6eef3}
+    a{color:inherit}
+
+    .wrap{max-width:1100px;margin:32px auto;padding:28px;border-radius:18px;background:linear-gradient(180deg,var(--glass),transparent);backdrop-filter: blur(8px);box-shadow:0 8px 40px rgba(2,6,23,0.7)}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+    /* Texnika tablari */
+    .tech-list{display:flex;gap:10px;margin-top:18px}
+    .tech{padding:10px 14px;border-radius:12px;background:var(--glass-2);cursor:pointer;transition:transform .18s ease, box-shadow .18s;display:flex;flex-direction:column;align-items:flex-start}
+    .tech small{font-size:11px;color:var(--muted)}
+    .tech.active{background:linear-gradient(90deg,var(--accent),#2bbacc);box-shadow:0 8px 30px rgba(0,209,178,0.12);transform:translateY(-6px)}
+
+    /* Asosiy grid */
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px;margin-top:20px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:20px;border-radius:14px}
+
+    /* Input qatori */
+    .input-row{display:flex;gap:12px;align-items:center}
+    input[type=number]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:16px}
+    button.calc{padding:12px 16px;border-radius:10px;border:0;background:var(--accent);color:#012;cursor:pointer;font-weight:600}
+
+    /* Natija ro'yxati */
+    .result-list{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .result-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+    .result-meta{font-size:13px;color:var(--muted)}
+
+    /* Progress bar */
+    .bar{height:12px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;flex:1;margin-left:12px}
+    .bar > span{display:block;height:100%;border-radius:999px;transform-origin:left center;transition:width .8s cubic-bezier(.2,.9,.2,1)}
+
+    /* Pie chart */
+    .chart-wrap{display:flex;align-items:center;gap:14px}
+    svg.pie{width:160px;height:160px;filter:drop-shadow(0 6px 20px rgba(2,6,23,0.6))}
+    .legend{display:flex;flex-direction:column;gap:8px}
+    .legend-item{display:flex;gap:8px;align-items:center}
+    .swatch{width:14px;height:14px;border-radius:3px}
+
+    /* Envelope (konvert) bo'limi */
+    .envelope{display:none;margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent)}
+    .envelope.show{display:block}
+    .env-row{display:flex;gap:10px;align-items:center}
+    .env-row input{width:80px}
+
+    /* Kichik izoh */
+    .small{font-size:12px;color:var(--muted);margin-top:12px}
+
+    /* Animatsiya */
+    @keyframes float {0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    .float{animation:float 4s ease-in-out infinite}
+
+    /* Responsive */
+    @media (max-width:980px){.grid{grid-template-columns:1fr}.tech-list{flex-wrap:wrap}.wrap{margin:12px;padding:18px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Pul boshqarish</h1>
+        <p class="lead"></p>
+      </div>
+      <div style="text-align:right">
+        <div id="lastState" class="small">Oxirgi: —</div>
+      </div>
+    </header>
+
+    <div class="tech-list" role="tablist" aria-label="Texnikalar">
+      <div class="tech" data-key="50-30-20"><strong>50/30/20</strong><small>Kerak / Istak / Jamg‘arma</small></div>
+      <div class="tech" data-key="80-20"><strong>80/20</strong><small>Sarf / Jamg‘arma</small></div>
+      <div class="tech" data-key="70-20-10"><strong>70/20/10</strong><small>Hayot / Jamg‘arma / Xayriya</small></div>
+      <div class="tech" data-key="pay-first"><strong>Avval O‘zingga To‘la</strong><small>Avval jamg‘arma</small></div>
+      <div class="tech" data-key="envelope"><strong>Konvert Usuli</strong><small>O‘z kategoriya</small></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+          <div>
+            <div class="small">Summani kiriting (UZS)</div>
+            <div class="input-row" style="margin-top:8px">
+              <input id="amount" type="number" placeholder="100000" min="0" step="1" />
+              <button class="calc" id="calcBtn">Hisobla</button>
+            </div>
+          </div>
+          <div style="min-width:180px;text-align:right">
+            <div class="small"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
+              <button id="reset" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)">Tozalash</button>
+              <button id="savePref" style="padding:8px 10px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer">Saqlash</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="envelopeSection" class="envelope" aria-hidden="true">
+          <div class="small">Konvert kategoriyalari (foiz). Jami 100% bo‘lishi kerak.</div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+            <div class="env-row"><input type="text" class="env-name" value="Oziq-ovqat"><input type="number" class="env-pct" value="30">%</div>
+            <div class="env-row"><input type="text" class="env-name" value="Transport"><input type="number" class="env-pct" value="15">%</div>
+            <div class="env-row"><input type="text" class="env-name" value="Hisoblar"><input type="number" class="env-pct" value="25">%</div>
+            <div class="env-row"><input type="text" class="env-name" value="Ko‘ngilochar"><input type="number" class="env-pct" value="15">%</div>
+            <div class="env-row"><input type="text" class="env-name" value="Boshqalar"><input type="number" class="env-pct" value="15">%</div>
+            <div class="small" id="envWarning"></div>
+          </div>
+        </div>
+
+        <div id="results" class="result-list" aria-live="polite"></div>
+
+        <div class="small"></div>
+      </div>
+
+      <aside class="card float">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <strong id="selTitle">Texnika tanlanmadi</strong>
+            <div class="small" id="selDesc">Ta'rif uchun texnika tanlang.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:18px" class="chart-wrap">
+          <svg class="pie" viewBox="0 0 32 32"></svg>
+          <div class="legend" id="legend"></div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Texnikalar ma'lumot modeli
+    const TECHS = {
+      '50-30-20': {title:'50/30/20', desc:'50% Kerak, 30% Istak, 20% Jamg‘arma', parts:[{key:'Kerak',pct:50},{key:'Istak',pct:30},{key:'Jamg‘arma',pct:20}]},
+      '80-20': {title:'80/20', desc:'80% Sarf, 20% Jamg‘arma', parts:[{key:'Sarf',pct:80},{key:'Jamg‘arma',pct:20}]},
+      '70-20-10': {title:'70/20/10', desc:'70% Hayot, 20% Jamg‘arma, 10% Xayriya', parts:[{key:'Hayot',pct:70},{key:'Jamg‘arma',pct:20},{key:'Xayriya',pct:10}]},
+      'pay-first': {title:'Avval O‘zingga To‘la', desc:'Avval foizni tejash (standart 20%)', parts:[{key:'Jamg‘arma',pct:20},{key:'Qolgan',pct:80}], configurable:true},
+      'envelope': {title:'Konvert Usuli', desc:'O‘zing belgilagan kategoriyalar', parts:[], custom:true}
+    };
+
+    // UI elementlar
+    const techEls = Array.from(document.querySelectorAll('.tech'));
+    const amountEl = document.getElementById('amount');
+    const calcBtn = document.getElementById('calcBtn');
+    const results = document.getElementById('results');
+    const pie = document.querySelector('svg.pie');
+    const legend = document.getElementById('legend');
+    const selTitle = document.getElementById('selTitle');
+    const selDesc = document.getElementById('selDesc');
+    const envelopeSection = document.getElementById('envelopeSection');
+    const envWarning = document.getElementById('envWarning');
+    const lastState = document.getElementById('lastState');
+
+    let selectedKey = localStorage.getItem('mm-selected') || null;
+
+    // tanlovni ishga tushurish
+    function setActive(key){
+      techEls.forEach(el=>el.classList.toggle('active', el.dataset.key===key));
+      selectedKey = key;
+      localStorage.setItem('mm-selected', key);
+      updateSidebar();
+      envelopeSection.classList.toggle('show', key==='envelope');
+      envelopeSection.setAttribute('aria-hidden', key!=='envelope');
+    }
+
+    // hodisalar
+    techEls.forEach(el=>el.addEventListener('click', ()=>setActive(el.dataset.key)));
+    if(selectedKey) setActive(selectedKey);
+
+    calcBtn.addEventListener('click', ()=>runCalc());
+    amountEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') runCalc(); });
+    document.getElementById('reset').addEventListener('click', ()=>{ amountEl.value=''; results.innerHTML=''; drawPie([]); selTitle.textContent='Texnika tanlanmadi'; selDesc.textContent='Ta\'rif uchun texnika tanlang.'; localStorage.removeItem('mm-last'); lastState.textContent='Oxirgi: —'});
+    document.getElementById('savePref').addEventListener('click', ()=>{ if(selectedKey) alert('Tanlov saqlandi.'); else alert('Texnika tanlang.'); });
+
+    // Konvert yordamchilari
+    function readEnvelope(){
+      const names = Array.from(document.querySelectorAll('.env-name')).map(i=>i.value.trim());
+      const pcts = Array.from(document.querySelectorAll('.env-pct')).map(i=>Number(i.value)||0);
+      return names.map((n,i)=>({key: n || `Kategoriya ${i+1}`, pct: pcts[i]}));
+    }
+
+    function validateEnvelope(list){
+      const s = list.reduce((a,b)=>a+b.pct,0);
+      if(s!==100) envWarning.textContent = 'Xato: jami '+s+'% — 100% bo\'lishi kerak'; else envWarning.textContent='';
+      return s===100;
+    }
+
+    // Asosiy hisoblash
+    function runCalc(){
+      const raw = Number(amountEl.value);
+      if(!selectedKey){ alert('Texnika tanlang.'); return; }
+      if(!isFinite(raw) || raw<=0){ alert('To\'g\'ri summa kiriting (>0).'); return; }
+
+      let parts = [];
+      const tech = TECHS[selectedKey];
+      if(selectedKey==='envelope'){
+        const env = readEnvelope();
+        if(!validateEnvelope(env)) return;
+        parts = env.map(e=>({key:e.key, pct:e.pct, amt: Math.round(raw*e.pct/100)}));
+      } else if(selectedKey==='pay-first'){
+        // Avval o'zingga: foydalanuvchidan foiz so'raladi
+        let pct = tech.parts[0].pct;
+        const custom = prompt('Jamg\'arma uchun foiz kiriting (standart '+pct+'%)', pct);
+        const p = Number(custom);
+        if(isFinite(p) && p>=0 && p<=100) pct = p; else alert('Noto\'g\'ri foiz, standart qo\'llanadi');
+        parts = [{key:'Jamg\'arma',pct:pct,amt:Math.round(raw*pct/100)},{key:'Qolgan',pct:100-pct,amt:Math.round(raw*(100-pct)/100)}];
+      } else {
+        parts = tech.parts.map(p=>({key:p.key,pct:p.pct,amt:Math.round(raw*p.pct/100)}));
+      }
+
+      renderResults(parts); // natijani ko'rsat
+      drawPie(parts);
+      localStorage.setItem('mm-last', JSON.stringify({tech:selectedKey, amount:raw, parts}));
+      lastState.textContent = 'Oxirgi: '+(TECHS[selectedKey].title||selectedKey)+' — '+raw.toLocaleString();
+    }
+
+    function renderResults(parts){
+      results.innerHTML='';
+      const total = parts.reduce((a,b)=>a+b.amt,0);
+      parts.forEach(p=>{
+        const el = document.createElement('div'); el.className='result-item';
+        const left = document.createElement('div'); left.innerHTML = `<strong>${p.key}</strong><div class="result-meta">${p.pct}%</div>`;
+        const right = document.createElement('div'); right.style.display='flex'; right.style.alignItems='center';
+        const amt = document.createElement('div'); amt.innerHTML = '<strong>'+p.amt.toLocaleString()+'</strong>'; amt.style.minWidth='90px'; amt.style.textAlign='right';
+        const bar = document.createElement('div'); bar.className='bar'; const fill = document.createElement('span'); fill.style.width='0%'; fill.style.background='linear-gradient(90deg,var(--accent),#2bbacc)';
+        bar.appendChild(fill);
+        right.appendChild(amt); right.appendChild(bar);
+        el.appendChild(left); el.appendChild(right);
+        results.appendChild(el);
+        // animatsiyali to'ldirish
+        setTimeout(()=> fill.style.width = (p.pct)+'%', 60);
+      });
+      // umumiy summa
+      const sumEl = document.createElement('div'); sumEl.className='result-item'; sumEl.innerHTML=`<div><strong>Jami</strong><div class="result-meta">Taqqoslangan summa</div></div><div><strong>${total.toLocaleString()}</strong></div>`;
+      results.appendChild(sumEl);
+    }
+
+    // SVG pie chizish
+    function drawPie(parts){
+      pie.innerHTML=''; legend.innerHTML='';
+      if(!parts || parts.length===0) return;
+      const totalPct = parts.reduce((a,b)=>a+ (b.pct||0),0) || 100;
+      let start = 0;
+      const colors = ['#00d1b2','#35c3f2','#ffd166','#ff6b6b','#b388ff','#8ce99a'];
+      parts.forEach((p,i)=>{
+        const pct = (p.pct/totalPct)*100;
+        const [x1,y1] = polarToCartesian(start);
+        const [x2,y2] = polarToCartesian(start+pct);
+        const large = pct>50?1:0;
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        const d = `M16 16 L ${x1} ${y1} A 10 10 0 ${large} 1 ${x2} ${y2} Z`;
+        path.setAttribute('d',d);
+        path.setAttribute('fill', colors[i%colors.length]);
+        path.setAttribute('stroke','rgba(0,0,0,0.06)');
+        path.setAttribute('stroke-width','0.4');
+        pie.appendChild(path);
+        start+=pct;
+
+        const item = document.createElement('div'); item.className='legend-item'; item.innerHTML = `<div class="swatch" style="background:${colors[i%colors.length]}"></div><div><strong>${p.key}</strong><div class="small">${p.pct}% — ${p.amt ? p.amt.toLocaleString() : ''}</div></div>`;
+        legend.appendChild(item);
+      });
+    }
+
+    function polarToCartesian(deg){
+      const r = 10; // svg birlik radius
+      const a = (deg-90)*(Math.PI/180);
+      const x = 16 + r*Math.cos(a);
+      const y = 16 + r*Math.sin(a);
+      return [x,y];
+    }
+
+    function updateSidebar(){
+      if(!selectedKey) return;
+      const t = TECHS[selectedKey];
+      selTitle.textContent = t.title;
+      selDesc.textContent = t.desc;
+    }
+
+    // oxirgi holatni yuklash
+    (function(){
+      const last = localStorage.getItem('mm-last');
+      if(last){ const obj = JSON.parse(last); lastState.textContent = 'Oxirgi: '+(TECHS[obj.tech]?.title || obj.tech)+' — '+obj.amount.toLocaleString(); if(!selectedKey) setActive(obj.tech); }
+    })();
+
+    // dastlabki chizma
+    drawPie([]);
+  </script>
+</body>
+</html>
